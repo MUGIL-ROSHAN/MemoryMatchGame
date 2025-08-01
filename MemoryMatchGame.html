@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    .move {
+      background-color: blue;
+      color: wheat;
+      margin-left: 950px;
+      cursor: pointer;
+      animation: blink 3s infinite;
+      border: 5px solid transparent;
+      outline: none;
+      box-shadow: 0 15px 15px rgba(0, 0, 0, 0.5);
+      display: inline-block;
+    }
+
+    @keyframes blink {
+      0% { background-color: darkred; }
+      50% { background-color: darkgreen; }
+      100% { background-color: rgb(13, 18, 153); }
+    }
+
+    .popupbox, .popupbox2 {
+      position: absolute;
+      background-color: wheat;
+      border: 2px solid black;
+      color: black;
+      width: 40%;
+      padding: 20px;
+      border-radius: 10px;
+      z-index: 2;
+      left: 30%;
+      top: 30%;
+      display: none;
+      align-content: center;
+    }
+
+    .overlay {
+      background-color: black;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      opacity: 0.8;
+      z-index: 1;
+      display: none;
+    }
+
+    #timer {
+      color: cyan;
+      font-size: 40px;
+      margin-top: 40px;
+      margin-right: 950px;
+    }
+
+    .grid {
+      background-color: lightgray;
+      display: grid;
+      margin-bottom: 10px;
+      grid-template-columns: repeat(4, 80px);
+      gap: 5px;
+      width: 320px;
+      height: 320px;
+      justify-content: center;
+      margin: auto;
+      padding: 20px;
+    }
+
+    .griditem {
+      width: 80px;
+      height: 80px;
+      background-color: cyan;
+      justify-content: center;
+      align-items: center;
+      display: flex;
+      border: 1px;
+      border-color: lightblue;
+      transform-style: preserve-3d;
+      transition: transform 0.5s;
+    }
+
+    .griditem::after {
+      content: attr(data-set);
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-color: aqua;
+      color: black;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transform: rotateY(180deg);
+      backface-visibility: hidden;
+    }
+
+    .flipped {
+      transform: rotateY(180deg);
+    }
+
+    #heading {
+      color: rgb(152, 37, 188);
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 40px;
+    }
+
+    #page {
+      background-color: black;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      position: fixed;
+    }
+
+    .H1{
+      margin-left: 40px;
+    }
+
+    .griditem{
+      content: "flip";
+    }
+
+    .close{
+      background-color: blue;
+      color: wheat;
+      cursor: pointer;
+      font-size: 30px;
+      margin-left: 160px;
+     
+  }
+
+  </style>
+</head>
+<body>
+  <div class="popupbox">
+    <h1 class = "H1">YOU WON THE GAME..❗</h1>
+    <button onclick="closepopup()" class="close">Close</button>
+  </div>
+
+  <div class="overlay"></div>
+
+  <div class="popupbox2">
+    <h1 class = "H1">YOU LOST THE GAME..❗</h1>
+    <button class="close" onclick="closepopup2()">Close</button>
+  </div>
+
+  <div id="page">
+    <div id="heading" style="font-size: 60px;">MEMORY MATCH GAME...❗</div>
+    <div id="timer">
+      Time Left: 60
+      <button id="blink-button" class="move" style="font-size: 30px;" onclick="startgame()">START</button>
+    </div>
+    
+    <div class="grid">
+      <!-- Create grid items dynamically with JavaScript -->
+    </div>
+  </div>
+
+  <script>
+    const fruits = ["🍎", "🍏", "🍇", "🍉", "🍊", "🍋", "🍓", "🍍"]; // 8 fruits
+    let allFruits = [...fruits, ...fruits]; // Duplicate fruits for matching
+    let flippedCards = [];
+    let allFlippedCards = [];
+    let countdown;
+
+    const popupbox = document.querySelector(".popupbox");
+    const popupbox2 = document.querySelector(".popupbox2");
+    const overlay = document.querySelector(".overlay");
+    const grid = document.querySelector(".grid");
+
+    // Shuffle function
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+    const flipsound = new Audio('flip-sound.mp3');
+    flipsound.preload = 'auto'
+
+    // Initialize grid items
+    function initializeGrid() {
+      grid.innerHTML = "";
+      shuffleArray(allFruits);
+      allFruits.forEach(fruit => {
+        const gridItem = document.createElement("div");
+        gridItem.className = "griditem";
+        gridItem.textContent = "flip"
+        gridItem.setAttribute("data-set", fruit);
+        gridItem.onclick = function () {
+          handleCardClick(gridItem);
+          flipsound.play();
+        };
+        grid.appendChild(gridItem);
+      });
+    }
+
+    // Start game
+    function startgame() {
+      flippedCards = [];
+      allFlippedCards = [];
+      initializeGrid();
+
+      const timerdisplay = document.getElementById("timer");
+      let timeleft = 60;
+
+      timerdisplay.textContent = "Time Left: " + timeleft;
+
+      countdown = setInterval(() => {
+        if (timeleft <= 0 || allFlippedCards.length === allFruits.length) {
+          clearInterval(countdown);
+          endGame(allFlippedCards.length === allFruits.length);
+        } else {
+          timeleft--;
+          timerdisplay.textContent = "Time Left: " + timeleft;
+        }
+      }, 1000);
+    }
+
+    // Handle card click
+    function handleCardClick(clickedCard) {
+      if (!clickedCard.classList.contains("flipped")) {
+        clickedCard.classList.add("flipped");
+        flippedCards.push(clickedCard);
+
+        if (flippedCards.length === 2) {
+          const [firstCard, secondCard] = flippedCards;
+
+          if (firstCard.getAttribute("data-set") === secondCard.getAttribute("data-set")) {
+            allFlippedCards.push(firstCard, secondCard);
+            flippedCards = [];
+
+            if (allFlippedCards.length === allFruits.length) {
+              clearInterval(countdown);
+              endGame(true);
+            }
+          } else {
+            setTimeout(() => {
+              firstCard.classList.remove("flipped");
+              secondCard.classList.remove("flipped");
+              flippedCards = [];
+            }, 1000);
+          }
+        }
+      }
+    }
+
+    // End game
+    function endGame(hasWon) {
+      if (hasWon) {
+        popupbox.style.display = "block";
+      } else {
+        popupbox2.style.display = "block";
+      }
+      overlay.style.display = "block";
+    }
+
+    function closepopup() {
+      popupbox.style.display = "none";
+      overlay.style.display = "none";
+      location.reload();
+    }
+
+    function closepopup2() {
+      popupbox2.style.display = "none";
+      overlay.style.display = "none";
+      location.reload();
+    }
+  </script>
+</body>
+</html>
